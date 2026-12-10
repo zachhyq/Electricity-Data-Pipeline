@@ -1,12 +1,15 @@
 import requests
 import pandas as pd
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+NEM_TZ = "Australia/Brisbane"  # UTC+10 all year = NEM market time
 
 def get_temps(coords_dict):
     try:
-        start_time = datetime.now() - timedelta(hours=24)
-        end_time = datetime.now() - timedelta(hours=1)  # Get data up to the last full hour
-        print(start_time, end_time)
+        now = datetime.now(ZoneInfo(NEM_TZ)).replace(tzinfo=None)
+        start_time = now - timedelta(hours=24)
+        end_time = now - timedelta(hours=1)  # Get data up to the last full hour
 
         # Define the API endpoint and parameters
         url = "https://api.open-meteo.com/v1/forecast"
@@ -14,10 +17,10 @@ def get_temps(coords_dict):
             "latitude": coords_dict["latitude"],
             "longitude": coords_dict["longitude"],
             "hourly": "temperature_2m",
-            "start_hour": start_time.strftime("%Y-%m-%dT%H:00"),   
+            "start_hour": start_time.strftime("%Y-%m-%dT%H:00"),
             "end_hour": end_time.strftime("%Y-%m-%dT%H:00"),
             "forecast_days": 0,
-            "timezone": "Australia/Sydney"
+            "timezone": NEM_TZ
         }
 
         # Make the API request
@@ -35,14 +38,14 @@ def get_temps(coords_dict):
             "timestamp": pd.to_datetime(timestamps),
             "temperature": temperatures
         })
-        
+
 
         return df_temps
 
     except requests.exceptions.RequestException as e:
         print(f"An error occurred while fetching temperature data: {e}")
         return pd.DataFrame()  # Return an empty DataFrame on error
-    
+
 if __name__ == "__main__":
-    df_temps = get_temps()
+    df_temps = get_temps({"latitude": -37.8136, "longitude": 144.9631})
     print(df_temps)
